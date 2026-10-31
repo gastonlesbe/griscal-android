@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.View;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -21,6 +22,7 @@ import android.widget.ProgressBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
 
 import android.util.Log;
 
@@ -57,10 +59,20 @@ public class WebAppActivity extends AppCompatActivity {
             return;
         }
 
+        // Draw edge-to-edge ourselves and handle the resulting insets below — on
+        // targetSdk 35+ the system enforces this regardless, so fitsSystemWindows alone
+        // is no longer enough to keep the WebView (and the forms rendered inside it,
+        // e.g. editing a pet/medication/appointment) clear of the status bar, nav bar
+        // and on-screen keyboard.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
         setContentView(R.layout.activity_webview);
 
         progressBar = findViewById(R.id.progressBar);
         webView     = findViewById(R.id.webView);
+
+        View root = findViewById(R.id.webAppRoot);
+        EdgeToEdgeUtils.applyInsets(root, true, true);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);

@@ -22,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.firebase.auth.FirebaseAuth;
@@ -53,9 +54,18 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Edge-to-edge is enforced on targetSdk 35+; handle insets ourselves so the
+        // toolbar isn't drawn behind the status bar and the list isn't cut off by the
+        // nav bar.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         setSupportActionBar(binding.toolbar);
+
+        EdgeToEdgeUtils.applyInsets(binding.appBarLayout, true, false);
+        EdgeToEdgeUtils.applyInsets(binding.recyclerView, false, true);
 
         auth = FirebaseAuth.getInstance();
         db   = FirebaseFirestore.getInstance();

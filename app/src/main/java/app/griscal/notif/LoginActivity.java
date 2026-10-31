@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -21,8 +22,14 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Edge-to-edge is enforced on targetSdk 35+; handle insets ourselves so the
+        // title/fields/button aren't drawn behind the status bar, nav bar, or keyboard.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
         binding = ActivityLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        EdgeToEdgeUtils.applyInsets(binding.getRoot(), true, true);
 
         auth = FirebaseAuth.getInstance();
 
