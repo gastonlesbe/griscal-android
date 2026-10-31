@@ -79,6 +79,11 @@ public class WebAppActivity extends AppCompatActivity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // Without these, WebView ignores the page's responsive <meta viewport> tag and
+        // renders it as a fixed-width desktop page, then scales it down to fit — so forms
+        // appear squeezed/misfit instead of laying out at the device's real CSS width.
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override

@@ -3,6 +3,17 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
+// Firma: las claves van en .env (no versionado) o en variables de entorno
+def signingEnv = [:]
+def signingEnvFile = rootProject.file(".env")
+if (signingEnvFile.exists()) {
+    signingEnvFile.eachLine { line ->
+        def m = line =~ /^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/
+        if (m.matches()) signingEnv[m.group(1)] = m.group(2)
+    }
+}
+def signingValue = { String key -> signingEnv[key] ?: System.getenv(key) }
+
 android {
     namespace 'app.griscal.notif'
     compileSdk 36
@@ -11,17 +22,19 @@ android {
         applicationId "app.griscal.notif"
         minSdk 26
         targetSdk 36
-        versionCode 5
-        versionName "1.4"
+        versionCode 6
+        versionName "1.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
         release {
-            storeFile file("../griscal_notif_upload.jks")
-            storePassword "Bru1034Bri"
-            keyAlias "griscal_notif"
-            keyPassword "Bru1034Bri"
+            if (signingValue('KEYSTORE_FILE')) {
+                storeFile file(signingValue('KEYSTORE_FILE'))
+                storePassword signingValue('KEYSTORE_PASSWORD')
+                keyAlias signingValue('KEY_ALIAS')
+                keyPassword signingValue('KEY_PASSWORD')
+            }
         }
     }
 

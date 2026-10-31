@@ -8,6 +8,7 @@ app/google-services.json
 *.iml
 griscal_notif_upload.jks
 *.jks
+.env
 
 # Signed builds, recordings, heap dumps
 *.aab
