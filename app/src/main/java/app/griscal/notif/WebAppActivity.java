@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.app.AlarmManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -26,6 +27,9 @@ import androidx.core.view.WindowCompat;
 
 import android.util.Log;
 
+import com.google.android.play.core.review.ReviewInfo;
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -41,6 +45,10 @@ public class WebAppActivity extends AppCompatActivity {
 
     private WebView webView;
     private ProgressBar progressBar;
+
+    private static final String REVIEW_PREFS = "griscal_review";
+    private static final int REVIEW_MIN_LAUNCHES = 3;
+    private boolean reviewCheckedThisSession = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -90,6 +98,13 @@ public class WebAppActivity extends AppCompatActivity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return false;
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                // Ask for a Play rating once the user is actually inside the app (not on an
+                // auth/login page), after a few real sessions. We launched with 0 reviews.
+                maybeAskForReview(url);
+            }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -109,6 +124,37 @@ public class WebAppActivity extends AppCompatActivity {
             user.getIdToken(true).addOnSuccessListener(result -> {
                 fetchCustomTokenAndLoad(result.getToken());
             }).addOnFailureListener(e -> webView.loadUrl(BASE_URL + "/login"));
+        }
+    }
+
+    /**
+     * Google Play In-App Review. Triggered once the user is really inside the app (a griscal.app
+     * page that is not the login/auth page) and only after a few sessions — never on first run and
+     * never more than once. Play itself also rate-limits how often the sheet actually appears.
+     */
+    private void maybeAskForReview(String url) {
+        if (reviewCheckedThisSession || url == null) return;
+        if (!url.contains("griscal.app")) return;
+        if (url.contains("/login") || url.contains("/mobile-auth")) return;
+        reviewCheckedThisSession = true;
+
+        SharedPreferences prefs = getSharedPreferences(REVIEW_PREFS, MODE_PRIVATE);
+        if (prefs.getBoolean("asked", false)) return;
+        int launches = prefs.getInt("launches", 0) + 1;
+        prefs.edit().putInt("launches", launches).apply();
+        if (launches < REVIEW_MIN_LAUNCHES) return;
+
+        try {
+            final ReviewManager manager = ReviewManagerFactory.create(this);
+            manager.requestReviewFlow().addOnCompleteListener(task -> {
+                if (!task.isSuccessful()) return;
+                ReviewInfo info = task.getResult();
+                manager.launchReviewFlow(this, info).addOnCompleteListener(r ->
+                        getSharedPreferences(REVIEW_PREFS, MODE_PRIVATE)
+                                .edit().putBoolean("asked", true).apply());
+            });
+        } catch (Exception e) {
+            Log.w("GriscalReview", "in-app review unavailable: " + e.getMessage());
         }
     }
 
